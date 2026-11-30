@@ -149,9 +149,14 @@ const syncDashboards = async (spaceId) => {
     return;
   }
 
-  const currentDashboards = kibanaExport.split('\n').map((line) => JSON.parse(line)).filter(
-    (obj) => obj?.id?.startsWith?.(savedObjectsNamespace),
+  const isImportedDashboard = (obj) => (
+    obj?.id?.startsWith?.(savedObjectsNamespace)
   );
+
+  const currentDashboards = kibanaExport
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .filter(isImportedDashboard);
 
   const indexPatterns = await kibana.getIndexPatterns({
     spaceId: space.id,
@@ -162,13 +167,15 @@ const syncDashboards = async (spaceId) => {
     currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
   );
 
+  const toNamespacedObjectId = (objectId) => `${savedObjectsNamespace}${space.id}:${objectId}`;
+
   const isOutdatedDashboard = (dashboard, importedAt) => {
     if (!isValidDate(importedAt)) {
       // The collection has no import date, consider it outdated
       return true;
     }
 
-    const objectId = `${savedObjectsNamespace}${dashboard.id}`;
+    const objectId = toNamespacedObjectId(dashboard.id);
     const objectUpdatedAt = dashboardUpdateDates.get(objectId);
 
     if (!isValidDate(objectUpdatedAt)) {
@@ -212,7 +219,7 @@ const syncDashboards = async (spaceId) => {
 
     return dashboard.data.map((obj) => {
       if (obj?.type === 'dashboard') {
-        return { ...obj, id: `${savedObjectsNamespace}${dashboard.id}` };
+        return { ...obj, id: toNamespacedObjectId(dashboard.id) };
       }
       return obj;
     });
@@ -246,7 +253,7 @@ const syncDashboards = async (spaceId) => {
 
     space.dashboardCollections.forEach(({ collection }) => {
       collection.dashboards.forEach((dashboard) => {
-        extraneousDashboardIds.delete(`${savedObjectsNamespace}${dashboard.id}`);
+        extraneousDashboardIds.delete(toNamespacedObjectId(dashboard.id));
       });
     });
 
