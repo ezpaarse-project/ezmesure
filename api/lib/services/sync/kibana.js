@@ -151,6 +151,7 @@ const syncDashboards = async (spaceId) => {
 
   const isImportedDashboard = (obj) => (
     obj?.id?.startsWith?.(savedObjectsNamespace)
+    || obj?.originId?.startsWith?.(savedObjectsNamespace)
   );
 
   const currentDashboards = kibanaExport
