@@ -8,8 +8,8 @@ const assets = require('../assets');
 
 const RepositoriesService = require('../../entities/repositories.service');
 const SpacesService = require('../../entities/spaces.service');
-const SpaceDashboardCollectionsService = require('../../entities/space-dashboard-collection.service');
 const ElasticRoleService = require('../../entities/elastic-roles.service');
+const SpaceDashboardCollectionsPrisma = require('../prisma/space-dashboard-collections');
 
 const savedObjectsNamespace = 'generic';
 const idSeparator = '-';
@@ -347,7 +347,8 @@ const syncDashboards = async (spaceId) => {
       appLogger.error(`[kibana] Collection [${collection.name}] failed to be imported into space [${space.id}]:\n${error}`);
     }
 
-    await (new SpaceDashboardCollectionsService()).update({
+    // Using prisma service to prevent hooks from triggering
+    await SpaceDashboardCollectionsPrisma.update({
       where: {
         collectionId_spaceId: {
           spaceId: space.id,
