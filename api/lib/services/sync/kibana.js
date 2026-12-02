@@ -11,7 +11,8 @@ const SpacesService = require('../../entities/spaces.service');
 const SpaceDashboardCollectionsService = require('../../entities/space-dashboard-collection.service');
 const ElasticRoleService = require('../../entities/elastic-roles.service');
 
-const savedObjectsNamespace = 'generic:';
+const savedObjectsNamespace = 'generic';
+const idSeparator = '-';
 
 const { syncUser } = require('./elastic/users');
 
@@ -149,7 +150,7 @@ const syncDashboards = async (spaceId) => {
     return;
   }
 
-  const isImportedDashboard = (obj) => (
+  const isImportedObject = (obj) => (
     obj?.id?.startsWith?.(savedObjectsNamespace)
     || obj?.originId?.startsWith?.(savedObjectsNamespace)
   );
@@ -157,7 +158,7 @@ const syncDashboards = async (spaceId) => {
   const currentDashboards = kibanaExport
     .split('\n')
     .map((line) => JSON.parse(line))
-    .filter(isImportedDashboard);
+    .filter(isImportedObject);
 
   const indexPatterns = await kibana.getIndexPatterns({
     spaceId: space.id,
@@ -168,7 +169,17 @@ const syncDashboards = async (spaceId) => {
     currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
   );
 
-  const toNamespacedObjectId = (objectId) => `${savedObjectsNamespace}${space.id}:${objectId}`;
+  const toNamespacedObjectId = (objectId) => (
+    [savedObjectsNamespace, space.id, objectId].join(idSeparator)
+  );
+  const toNamespacedRef = (ref) => (
+    ref?.id ? { ...ref, id: toNamespacedObjectId(ref.id) } : ref
+  );
+  const toNamespacedSavedObject = (obj) => ({
+    ...(obj ?? {}),
+    id: obj?.id ? toNamespacedObjectId(obj.id) : undefined,
+    references: Array.isArray(obj?.references) ? obj.references.map(toNamespacedRef) : undefined,
+  });
 
   const isOutdatedDashboard = (dashboard, importedAt) => {
     if (!isValidDate(importedAt)) {
@@ -220,9 +231,10 @@ const syncDashboards = async (spaceId) => {
 
     return dashboard.data.map((obj) => {
       if (obj?.type === 'dashboard') {
-        return { ...obj, id: toNamespacedObjectId(dashboard.id) };
+        return toNamespacedSavedObject({ ...obj, id: dashboard.id });
       }
-      return obj;
+
+      return toNamespacedSavedObject(obj);
     });
   };
 
