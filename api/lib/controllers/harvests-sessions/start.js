@@ -80,7 +80,11 @@ exports.getStartStatus = async (ctx) => {
 
   const session = await harvestSessionService.findUnique({
     where: { id: harvestId, deletedAt: null },
-    select: { id: true, status: true, jobs: { NOT: HarvestJobsService.whereSoftDeleted } },
+    select: {
+      id: true,
+      status: true,
+      jobs: { where: { NOT: HarvestJobsService.whereSoftDeleted } },
+    },
   });
 
   if (!session) {
