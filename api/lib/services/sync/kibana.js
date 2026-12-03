@@ -152,22 +152,24 @@ const syncDashboards = async (spaceId) => {
 
   const isImportedObject = (obj) => (
     obj?.id?.startsWith?.(savedObjectsNamespace)
-    || obj?.originId?.startsWith?.(savedObjectsNamespace)
+  );
+  const isMigratedObject = (obj) => (
+    obj?.originId?.startsWith?.(savedObjectsNamespace)
   );
 
-  const currentDashboards = kibanaExport
-    .split('\n')
-    .map((line) => JSON.parse(line))
-    .filter(isImportedObject);
+  const savedObjects = kibanaExport.split('\n').map((line) => JSON.parse(line));
+  const currentDashboards = savedObjects.filter(isImportedObject);
+  const migratedDashboards = savedObjects.filter(isMigratedObject);
 
   const indexPatterns = await kibana.getIndexPatterns({
     spaceId: space.id,
     perPage: 1000,
   });
 
-  const dashboardUpdateDates = new Map(
-    currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
-  );
+  const dashboardUpdateDates = new Map([
+    ...currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
+    ...migratedDashboards.map((o) => [o.originId, parseISO(o.updated_at)]),
+  ]);
 
   const toNamespacedObjectId = (objectId) => (
     [savedObjectsNamespace, space.id, objectId].join(idSeparator)
@@ -262,7 +264,10 @@ const syncDashboards = async (spaceId) => {
    * Remove dashboards that were loaded by ezMESURE and should not be present anymore
    */
   const removeExtraneousDashboards = async () => {
-    const extraneousDashboardIds = new Set(currentDashboards.map((o) => o.id));
+    const extraneousDashboardIds = new Map([
+      ...currentDashboards.map((o) => [o.id, o.id]),
+      ...migratedDashboards.map((o) => [o.originId, o.id]),
+    ]);
 
     space.dashboardCollections.forEach(({ collection }) => {
       collection.dashboards.forEach((dashboard) => {
@@ -272,7 +277,7 @@ const syncDashboards = async (spaceId) => {
 
     if (extraneousDashboardIds.size > 0) {
       const results = await Promise.allSettled(
-        Array.from(extraneousDashboardIds).map(
+        Array.from(extraneousDashboardIds.values()).map(
           (id) => kibana.deleteSavedObject({ id, type: 'dashboard' }, { spaceId: space.id }),
         ),
       );
