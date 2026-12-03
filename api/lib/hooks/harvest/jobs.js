@@ -182,6 +182,7 @@ const onHarvestJobUpsert = async (harvestJob) => {
         period: { in: periods },
       },
       data: {
+        harvestedById: harvestJob.id,
         harvestedAt: now,
         status: harvestJob.status,
         insertedItems: harvestJob.result?.inserted ?? 0,
