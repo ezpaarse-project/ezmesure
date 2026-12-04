@@ -16,8 +16,6 @@ module.exports = {
     syncSchedule: '0 0 0 * * *',
   },
   kibana: {
-    username: 'kibana_system',
-    password: 'changeme',
     port: 5601,
     host: 'localhost',
     url: '',
