@@ -118,7 +118,7 @@ exports.createIndexPattern = async (ctx) => {
     }
   }
 
-  const { body: hasMatchingIndices } = await elastic.indices.exists({
+  const hasMatchingIndices = await elastic.indices.exists({
     index: body.title,
     allowNoIndices: false,
   });

@@ -9,7 +9,7 @@ import { resetDatabase } from '../../../lib/services/prisma/utils';
 import { resetElastic } from '../../../lib/services/elastic/utils';
 import { signJWT } from '../../../lib/utils/jwt';
 
-import indicesPrisma from '../../../lib/services/elastic/indices';
+import indicesElastic from '../../../lib/services/elastic/indices';
 import usersPrisma from '../../../lib/services/prisma/users';
 import usersElastic from '../../../lib/services/elastic/users';
 
@@ -33,7 +33,7 @@ describe('[indices]: Test delete features', () => {
   });
   describe('As admin', () => {
     beforeEach(async () => {
-      await indicesPrisma.create(indexName, null, { ignore: [404] });
+      await indicesElastic.create(indexName, null, { ignore: [404] });
     });
     it(`#01 Should delete index [${indexName}]`, async () => {
       const httpAppResponse = await ezmesure.raw(`/indices/${indexName}`, {
@@ -45,12 +45,12 @@ describe('[indices]: Test delete features', () => {
 
       expect(httpAppResponse).toHaveProperty('status', 204);
 
-      const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 404);
+      const httpElasticResponse = await indicesElastic.get(indexName, null, { ignore: [404] });
+      expect(httpElasticResponse).toHaveProperty('status', 404);
     });
 
     afterEach(async () => {
-      await indicesPrisma.removeAll();
+      await indicesElastic.removeAll();
     });
   });
   describe('As user', () => {
@@ -61,7 +61,7 @@ describe('[indices]: Test delete features', () => {
       userToken = await signJWT({ username: userTest.username });
     });
     beforeEach(async () => {
-      await indicesPrisma.create(indexName, null, { ignore: [404] });
+      await indicesElastic.create(indexName, null, { ignore: [404] });
     });
     it(`#02 Should not delete index [${indexName}]`, async () => {
       const httpAppResponse = await ezmesure.raw(`/indices/${indexName}`, {
@@ -72,12 +72,12 @@ describe('[indices]: Test delete features', () => {
       });
       expect(httpAppResponse).toHaveProperty('status', 403);
 
-      const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 200);
+      const httpElasticResponse = await indicesElastic.get(indexName, null, { ignore: [404] });
+      expect(httpElasticResponse).toHaveProperty(indexName);
     });
 
     afterEach(async () => {
-      await indicesPrisma.removeAll();
+      await indicesElastic.removeAll();
     });
 
     afterAll(async () => {
@@ -86,7 +86,7 @@ describe('[indices]: Test delete features', () => {
   });
   describe('With random token', () => {
     beforeEach(async () => {
-      await indicesPrisma.create(indexName, null, { ignore: [404] });
+      await indicesElastic.create(indexName, null, { ignore: [404] });
     });
     it(`#03 Should not delete index [${indexName}]`, async () => {
       const httpAppResponse = await ezmesure.raw(`/indices/${indexName}`, {
@@ -97,17 +97,17 @@ describe('[indices]: Test delete features', () => {
       });
       expect(httpAppResponse).toHaveProperty('status', 401);
 
-      const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 200);
+      const httpElasticResponse = await indicesElastic.get(indexName, null, { ignore: [404] });
+      expect(httpElasticResponse).toHaveProperty(indexName);
     });
 
     afterEach(async () => {
-      await indicesPrisma.removeAll();
+      await indicesElastic.removeAll();
     });
   });
   describe('Without token', () => {
     beforeEach(async () => {
-      await indicesPrisma.create(indexName, null, { ignore: [404] });
+      await indicesElastic.create(indexName, null, { ignore: [404] });
     });
     it(`#04 Should not delete index [${indexName}]`, async () => {
       const httpAppResponse = await ezmesure.raw(`/indices/${indexName}`, {
@@ -118,12 +118,12 @@ describe('[indices]: Test delete features', () => {
       });
       expect(httpAppResponse).toHaveProperty('status', 401);
 
-      const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 200);
+      const httpElasticResponse = await indicesElastic.get(indexName, null, { ignore: [404] });
+      expect(httpElasticResponse).toHaveProperty(indexName);
     });
 
     afterEach(async () => {
-      await indicesPrisma.removeAll();
+      await indicesElastic.removeAll();
     });
   });
 });

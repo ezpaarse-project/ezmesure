@@ -46,14 +46,12 @@ exports.search = async (ctx) => {
     });
   }
 
-  const { body = {} } = await elastic.search({
+  const body = await elastic.search({
     index: activityIndex,
     size: size || undefined,
     from,
-    body: {
-      sort: [{ [sort]: { order } }],
-      query: filter.length ? { bool: { filter } } : { match_all: {} },
-    },
+    sort: [{ [sort]: { order } }],
+    query: filter.length ? { bool: { filter } } : { match_all: {} },
   });
 
   const metrics = body?.hits?.hits;
@@ -74,14 +72,14 @@ exports.search = async (ctx) => {
 exports.getOne = async (ctx) => {
   const { metricId } = ctx.params;
 
-  const { body: metric, statusCode } = await elastic.get({
+  const metric = await elastic.get({
     index: activityIndex,
     id: metricId,
   }, {
     ignore: [404],
   });
 
-  if (statusCode === 404) {
+  if (metric?.found !== true) {
     ctx.throw(404, ctx.$t('errors.metric.notFound', metricId));
   }
 

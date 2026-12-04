@@ -11,41 +11,39 @@ const { appLogger } = require('./logger');
 const { sendEmptyActivity } = config.get('notifications');
 
 async function getEzMesureMetrics() {
-  const { body: result } = await elastic.search({
+  const result = await elastic.search({
     index: '.ezmesure-metrics',
     size: 10000,
     sort: 'datetime:desc',
-    body: {
-      query: {
-        bool: {
-          must_not: [
-            { exists: { field: 'metadata.broadcasted' } },
-          ],
-          filter: [
-            {
-              range: {
-                datetime: { gte: 'now-1w' },
-              },
+    query: {
+      bool: {
+        must_not: [
+          { exists: { field: 'metadata.broadcasted' } },
+        ],
+        filter: [
+          {
+            range: {
+              datetime: { gte: 'now-1w' },
             },
-            {
-              terms: {
-                action: [
-                  'file/upload',
-                  'file/delete',
-                  'file/delete-many',
-                  'user/register',
-                  'indices/insert',
-                  'institutions/create',
-                  'institutions/update',
-                  'institutions/delete',
-                  'sushi/create',
-                  'sushi/update',
-                  'sushi/delete-many',
-                ],
-              },
+          },
+          {
+            terms: {
+              action: [
+                'file/upload',
+                'file/delete',
+                'file/delete-many',
+                'user/register',
+                'indices/insert',
+                'institutions/create',
+                'institutions/update',
+                'institutions/delete',
+                'sushi/create',
+                'sushi/update',
+                'sushi/delete-many',
+              ],
             },
-          ],
-        },
+          },
+        ],
       },
     },
   });
@@ -72,7 +70,10 @@ async function getEzMesureMetrics() {
     .filter((a) => a._source.action === 'user/register')
     .map(async ({ _source }) => {
       const { username } = _source.metadata || {};
-      const elasticUser = username && await elastic.security.findUser({ username });
+      const elasticUser = username && await elastic.security.getUser(
+        { username },
+        { ignore: [404] },
+      );
       return {
         ..._source,
         elasticUser,

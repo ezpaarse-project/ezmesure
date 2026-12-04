@@ -164,8 +164,7 @@ async function waitForElasticsearch() {
   for (let i = 0; i < 10; i += 1) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      const { body } = await elastic.cluster.health({ waitForStatus: 'yellow', timeout: '20s' });
-      const status = body && body.status;
+      const { status } = await elastic.cluster.health({ wait_for_status: 'yellow', timeout: '20s' });
 
       if (status === 'yellow' || status === 'green') {
         appLogger.info(`Elasticsearch is ready (status: ${status || 'unknown'})`);
@@ -201,28 +200,8 @@ async function createAdmin() {
   }
 }
 
-async function setKibanaPassword() {
-  const username = config.get('kibana.username');
-  const password = config.get('kibana.password');
-
-  if (!username || !password) { return; }
-
-  appLogger.info(`Updating [${username}] password`);
-
-  try {
-    await elastic.security.changePassword({
-      username,
-      refresh: true,
-      body: { password },
-    });
-  } catch (e) {
-    appLogger.error(`Failed to update Kibana password : ${e.message}`);
-  }
-}
-
 waitForElasticsearch()
   .then(createAdmin)
-  .then(setKibanaPassword)
   .then(start)
   .catch((e) => {
     appLogger.error(e.message);

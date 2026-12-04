@@ -265,6 +265,7 @@ const syncDashboards = async (spaceId) => {
 
   /**
    * Remove dashboards that were loaded by ezMESURE and should not be present anymore
+   * @todo remove the other extraneous objects (ex: visualizations)
    */
   const removeExtraneousDashboards = async () => {
     const extraneousDashboardIds = new Map([

@@ -7,9 +7,9 @@ module.exports = async (ctx) => {
 
   const { body } = ctx.request;
 
-  const { body: result } = await elastic.search({
+  const result = await elastic.search({
+    ...(body ?? {}),
     index,
-    body,
     timeout: '30s',
   }, {
     headers: { 'es-security-runas-user': ctx.state.user.username },
