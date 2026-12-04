@@ -8,10 +8,12 @@ const assets = require('../assets');
 
 const RepositoriesService = require('../../entities/repositories.service');
 const SpacesService = require('../../entities/spaces.service');
-const SpaceDashboardCollectionsService = require('../../entities/space-dashboard-collection.service');
 const ElasticRoleService = require('../../entities/elastic-roles.service');
+const spaceDashboardCollectionsPrisma = require('../prisma/space-dashboard-collections');
 
-const savedObjectsNamespace = 'generic:';
+const savedObjectsNamespace = 'generic';
+const idSeparator = '-';
+const oldIdSeparator = ':';
 
 const { syncUser } = require('./elastic/users');
 
@@ -149,18 +151,40 @@ const syncDashboards = async (spaceId) => {
     return;
   }
 
-  const currentDashboards = kibanaExport.split('\n').map((line) => JSON.parse(line)).filter(
-    (obj) => obj?.id?.startsWith?.(savedObjectsNamespace),
+  const isImportedObject = (obj) => (
+    obj?.id?.startsWith?.(`${savedObjectsNamespace}${idSeparator}`)
+    || obj?.id?.startsWith?.(`${savedObjectsNamespace}${oldIdSeparator}`)
   );
+  const isMigratedObject = (obj) => (
+    obj?.originId?.startsWith?.(`${savedObjectsNamespace}${idSeparator}`)
+    || obj?.originId?.startsWith?.(`${savedObjectsNamespace}${oldIdSeparator}`)
+  );
+
+  const savedObjects = kibanaExport.split('\n').map((line) => JSON.parse(line));
+  const currentDashboards = savedObjects.filter(isImportedObject);
+  const migratedDashboards = savedObjects.filter(isMigratedObject);
 
   const indexPatterns = await kibana.getIndexPatterns({
     spaceId: space.id,
     perPage: 1000,
   });
 
-  const dashboardUpdateDates = new Map(
-    currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
+  const dashboardUpdateDates = new Map([
+    ...currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
+    ...migratedDashboards.map((o) => [o.originId, parseISO(o.updated_at)]),
+  ]);
+
+  const toNamespacedObjectId = (objectId) => (
+    [savedObjectsNamespace, space.id, objectId].join(idSeparator)
   );
+  const toNamespacedRef = (ref) => (
+    ref?.id ? { ...ref, id: toNamespacedObjectId(ref.id) } : ref
+  );
+  const toNamespacedSavedObject = (obj) => ({
+    ...(obj ?? {}),
+    id: obj?.id ? toNamespacedObjectId(obj.id) : undefined,
+    references: Array.isArray(obj?.references) ? obj.references.map(toNamespacedRef) : undefined,
+  });
 
   const isOutdatedDashboard = (dashboard, importedAt) => {
     if (!isValidDate(importedAt)) {
@@ -168,7 +192,7 @@ const syncDashboards = async (spaceId) => {
       return true;
     }
 
-    const objectId = `${savedObjectsNamespace}${dashboard.id}`;
+    const objectId = toNamespacedObjectId(dashboard.id);
     const objectUpdatedAt = dashboardUpdateDates.get(objectId);
 
     if (!isValidDate(objectUpdatedAt)) {
@@ -212,9 +236,10 @@ const syncDashboards = async (spaceId) => {
 
     return dashboard.data.map((obj) => {
       if (obj?.type === 'dashboard') {
-        return { ...obj, id: `${savedObjectsNamespace}${dashboard.id}` };
+        return toNamespacedSavedObject({ ...obj, id: dashboard.id });
       }
-      return obj;
+
+      return toNamespacedSavedObject(obj);
     });
   };
 
@@ -242,17 +267,20 @@ const syncDashboards = async (spaceId) => {
    * Remove dashboards that were loaded by ezMESURE and should not be present anymore
    */
   const removeExtraneousDashboards = async () => {
-    const extraneousDashboardIds = new Set(currentDashboards.map((o) => o.id));
+    const extraneousDashboardIds = new Map([
+      ...currentDashboards.map((o) => [o.id, o.id]),
+      ...migratedDashboards.map((o) => [o.originId, o.id]),
+    ]);
 
     space.dashboardCollections.forEach(({ collection }) => {
       collection.dashboards.forEach((dashboard) => {
-        extraneousDashboardIds.delete(`${savedObjectsNamespace}${dashboard.id}`);
+        extraneousDashboardIds.delete(toNamespacedObjectId(dashboard.id));
       });
     });
 
     if (extraneousDashboardIds.size > 0) {
       const results = await Promise.allSettled(
-        Array.from(extraneousDashboardIds).map(
+        Array.from(extraneousDashboardIds.values()).map(
           (id) => kibana.deleteSavedObject({ id, type: 'dashboard' }, { spaceId: space.id }),
         ),
       );
@@ -327,7 +355,8 @@ const syncDashboards = async (spaceId) => {
       appLogger.error(`[kibana] Collection [${collection.name}] failed to be imported into space [${space.id}]:\n${error}`);
     }
 
-    await (new SpaceDashboardCollectionsService()).update({
+    // Using prisma service to prevent hooks from triggering
+    await spaceDashboardCollectionsPrisma.update({
       where: {
         collectionId_spaceId: {
           spaceId: space.id,
