@@ -120,7 +120,7 @@ module.exports = async function process(params) {
    * @param {number} i
    */
   const insertItems = async (bulkOps, i) => {
-    const { body: bulkResult } = await elastic.bulk({ body: bulkOps });
+    const bulkResult = await elastic.bulk({ body: bulkOps });
 
     if (!Array.isArray(bulkResult?.items)) { return; }
 

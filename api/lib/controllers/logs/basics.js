@@ -4,7 +4,7 @@ exports.list = async function list(ctx) {
   ctx.action = 'indices/list';
   ctx.type = 'json';
 
-  const { body } = await elastic.indices.stats({
+  const body = await elastic.indices.stats({
     metric: 'docs',
   }, {
     headers: { 'es-security-runas-user': ctx.state.user.username },
@@ -18,7 +18,7 @@ exports.deleteIndice = async function deleteIndice(ctx) {
   ctx.action = 'indices/delete';
   ctx.index = index;
   const { username } = ctx.state.user;
-  const { body: perm } = await elastic.security.hasPrivileges({
+  const perm = await elastic.security.hasPrivileges({
     username,
     body: {
       index: [{ names: [index], privileges: ['delete_index'] }],
@@ -32,7 +32,7 @@ exports.deleteIndice = async function deleteIndice(ctx) {
     ctx.throw(403, ctx.$t('errors.perms.deleteIndex', index));
   }
 
-  const { body } = await elastic.indices.delete({
+  const body = await elastic.indices.delete({
     index,
   }, {
     headers: { 'es-security-runas-user': username },
@@ -47,7 +47,7 @@ exports.deleteEvents = async function deleteEvents(ctx) {
   ctx.action = 'events/delete';
   ctx.index = index;
   const { username } = ctx.state.user;
-  const { body: perm } = await elastic.security.hasPrivileges({
+  const perm = await elastic.security.hasPrivileges({
     username,
     body: {
       index: [{ names: [index], privileges: ['delete_index'] }],
@@ -75,7 +75,7 @@ exports.deleteEvents = async function deleteEvents(ctx) {
     query.match_all = {};
   }
 
-  const { body } = await elastic.deleteByQuery({
+  const body = await elastic.deleteByQuery({
     index,
     body: { query },
   }, {
@@ -150,30 +150,28 @@ exports.tops = async (ctx) => {
       break;
   }
 
-  const { body: result } = await elastic.search({
+  const result = await elastic.search({
     index,
-    body: {
-      size: 0,
-      query: {
-        bool: {
-          must: [{
-            range: {
-              datetime: {
-                gte: dateRange.min.getTime(),
-                lte: dateRange.max.getTime(),
-                format: 'epoch_millis',
-              },
+    size: 0,
+    query: {
+      bool: {
+        must: [{
+          range: {
+            datetime: {
+              gte: dateRange.min.getTime(),
+              lte: dateRange.max.getTime(),
+              format: 'epoch_millis',
             },
-          }],
-        },
+          },
+        }],
       },
-      aggs: {
-        indices: { terms: { field: '_index', size } },
-        titles: { terms: { field: 'publication_title', size } },
-        publishers: { terms: { field: 'publisher_name', size } },
-        maxDate: { max: { field: 'datetime' } },
-        minDate: { min: { field: 'datetime' } },
-      },
+    },
+    aggs: {
+      indices: { terms: { field: '_index', size } },
+      titles: { terms: { field: 'publication_title', size } },
+      publishers: { terms: { field: 'publisher_name', size } },
+      maxDate: { max: { field: 'datetime' } },
+      minDate: { min: { field: 'datetime' } },
     },
   }, {
     headers: { 'es-security-runas-user': username },

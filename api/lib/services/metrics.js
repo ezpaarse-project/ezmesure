@@ -98,7 +98,7 @@ async function calcGitStats() {
  */
 async function fetchESClusterStats() {
   try {
-    const { body: { indices, nodes } } = await elastic.cluster.stats();
+    const { indices, nodes } = await elastic.cluster.stats();
 
     return {
       indices: indices.count,
@@ -149,8 +149,8 @@ function getESAggsOfRepositoryType(type) {
 async function elasticAsyncSearch(params) {
   const request = await elastic.asyncSearch.submit(params);
 
-  const { id } = request.body;
-  let { response } = request.body;
+  const { id } = request;
+  let { response } = request;
 
   let done = !id;
   while (!done) {

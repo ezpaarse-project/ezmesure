@@ -49,7 +49,7 @@ async function insertDocuments(docs = []) {
     bulkItems.push(doc);
   });
 
-  const { body: bulkResult } = await elastic.bulk({ body: bulkItems });
+  const bulkResult = await elastic.bulk({ body: bulkItems });
 
   (bulkResult.items || []).forEach((i) => {
     if (!i.index) {
@@ -70,7 +70,7 @@ async function insertDocuments(docs = []) {
 }
 
 async function recreateIndex() {
-  const { body: exists } = await elastic.indices.exists({ index });
+  const exists = await elastic.indices.exists({ index });
 
   if (exists) {
     await elastic.indices.delete({ index });
@@ -93,7 +93,7 @@ async function getDatasetsMetadata() {
 }
 
 async function getIndexCreationDate() {
-  const { body } = await elastic.indices.get({ index, ignoreUnavailable: true });
+  const body = await elastic.indices.get({ index, ignore_unavailable: true });
   const settings = body && body[index] && body[index].settings;
   const creationDate = settings && settings.index && settings.index.creation_date;
   return new Date(Number.parseInt(creationDate, 10));
@@ -226,10 +226,8 @@ function search(queryString) {
   return elastic.search({
     index,
     size: 15,
-    ignoreUnavailable: true,
-    body: {
-      query,
-    },
+    ignore_unavailable: true,
+    query,
   });
 }
 

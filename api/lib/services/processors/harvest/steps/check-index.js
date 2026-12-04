@@ -77,7 +77,7 @@ module.exports = async function process(param) {
 
   let indexExists;
   try {
-    const { body: response } = await elastic.indices.exists({ index });
+    const response = await elastic.indices.exists({ index });
     indexExists = response;
   } catch (e) {
     throw new HarvestError(`Failed to check that index [${index}] exists`, { cause: e });

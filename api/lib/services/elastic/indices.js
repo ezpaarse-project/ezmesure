@@ -139,8 +139,8 @@ exports.deleteAlias = async function deleteAlias(aliasName, requestConfig) {
 exports.removeAll = async function removeAllIndices(requestConfig) {
   if (process.env.NODE_ENV !== 'dev') { return null; }
 
-  const res = await elastic.cat.indices({ format: 'json' });
-  let indices = res.body;
+  let indices = await elastic.cat.indices({ format: 'json' });
+
   indices = indices.filter((index) => index.index.charAt(0) !== '.').map((index) => index.index);
 
   if (indices.length === 0) { return; }

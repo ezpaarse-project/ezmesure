@@ -116,7 +116,7 @@ exports.upsertUser = async function upsertUser(user) {
  */
 exports.getUserByUsername = async function getUserByUsername(username) {
   try {
-    const { body } = await elastic.security.getUser({
+    const body = await elastic.security.getUser({
       username,
     });
     return body[username];
@@ -136,17 +136,15 @@ exports.getUserByUsername = async function getUserByUsername(username) {
  * @returns {Promise<ElasticUser[]>}
  */
 exports.getUsersByWildcard = async function getUsersByWildcard(wildcard) {
-  const { body } = await elastic.search({
+  const body = await elastic.search({
     index: '.security',
     _source_excludes: ['password'],
-    body: {
-      query: {
-        bool: {
-          filter: [{ term: { type: 'user' } }],
-          must: {
-            wildcard: {
-              username: { value: wildcard },
-            },
+    query: {
+      bool: {
+        filter: [{ term: { type: 'user' } }],
+        must: {
+          wildcard: {
+            username: { value: wildcard },
           },
         },
       },
@@ -240,18 +238,16 @@ exports.removeAll = async function removeAllUser() {
 
   const res = await elastic.search({
     index: '.security',
-    body: {
-      query: {
-        bool: {
-          filter: [
-            { term: { type: 'user' } },
-          ],
-        },
+    query: {
+      bool: {
+        filter: [
+          { term: { type: 'user' } },
+        ],
       },
     },
   });
 
-  let users = res.body.hits.hits;
+  let users = res.hits.hits;
 
   users = users.filter((user) => user?._source?.username !== adminUsername);
   const usernames = users.map((user) => user?._source?.username);

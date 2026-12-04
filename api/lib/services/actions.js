@@ -12,7 +12,7 @@ const alias = '.ezmesure-metrics';
 const index = `${alias}.${indexTemplateVersion}`;
 async function migrateIndex() {
   // Resolve indices behind alias
-  const { body: aliasesPerIndex } = await elastic.indices.getAlias({ index: `${alias}*` });
+  const aliasesPerIndex = await elastic.indices.getAlias({ index: `${alias}*` });
   const oldIndices = Object.keys(aliasesPerIndex);
   appLogger.verbose(`[metric] Found old indices: [${oldIndices}]`);
 
@@ -78,7 +78,7 @@ async function migrateIndex() {
 const migrationState = { migrating: false, promise: Promise.resolve(undefined) };
 
 async function ensureIndex() {
-  const { body: exists } = await elastic.indices.exists({ index });
+  const exists = await elastic.indices.exists({ index });
   if (exists) {
     return;
   }
@@ -131,7 +131,7 @@ async function save(ctx) {
   const username = ctx.state && ctx.state.user && ctx.state.user.username;
 
   if (username) {
-    const user = await elastic.security.findUser({ username });
+    const user = await elastic.security.getUser({ username }, { ignore: [404] });
 
     metric.user = !user ? null : {
       name: user.username,
@@ -140,7 +140,7 @@ async function save(ctx) {
     };
   }
 
-  const { body } = await elastic.index({
+  const body = await elastic.index({
     index,
     body: metric,
   });

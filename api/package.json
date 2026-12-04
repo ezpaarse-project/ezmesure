@@ -28,7 +28,7 @@
   },
   "homepage": "https://github.com/ezpaarse-project/ezmesure#readme",
   "dependencies": {
-    "@elastic/elasticsearch": "^7.14.1",
+    "@elastic/elasticsearch": "^8.19.2",
     "@koa/bodyparser": "^6.1.0",
     "@koa/cors": "^5.0.0",
     "@prisma/adapter-pg": "^7.9.1",

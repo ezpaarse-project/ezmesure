@@ -17,7 +17,7 @@ async function startRefreshCron() {
   let indexExists = true;
 
   try {
-    const { body } = await elastic.indices.exists({ index });
+    const body = await elastic.indices.exists({ index });
     indexExists = body;
   } catch (e) {
     appLogger.error(`[OpenData] Failed to check the index '${index}' exists: ${e.message}`);

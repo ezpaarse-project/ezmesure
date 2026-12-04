@@ -37,7 +37,7 @@ function followTask(esTaskId, intervalMs = 5000) {
   const events = new EventEmitter();
 
   const handler = async () => {
-    const { body } = await elastic.tasks.get({ task_id: esTaskId });
+    const body = await elastic.tasks.get({ task_id: esTaskId });
     if (!body) {
       throw new Error('No task found');
     }
