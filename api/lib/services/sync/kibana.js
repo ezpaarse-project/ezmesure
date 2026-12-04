@@ -13,6 +13,7 @@ const spaceDashboardCollectionsPrisma = require('../prisma/space-dashboard-colle
 
 const savedObjectsNamespace = 'generic';
 const idSeparator = '-';
+const oldIdSeparator = ':';
 
 const { syncUser } = require('./elastic/users');
 
@@ -151,10 +152,12 @@ const syncDashboards = async (spaceId) => {
   }
 
   const isImportedObject = (obj) => (
-    obj?.id?.startsWith?.(savedObjectsNamespace)
+    obj?.id?.startsWith?.(`${savedObjectsNamespace}${idSeparator}`)
+    || obj?.id?.startsWith?.(`${savedObjectsNamespace}${oldIdSeparator}`)
   );
   const isMigratedObject = (obj) => (
-    obj?.originId?.startsWith?.(savedObjectsNamespace)
+    obj?.originId?.startsWith?.(`${savedObjectsNamespace}${idSeparator}`)
+    || obj?.originId?.startsWith?.(`${savedObjectsNamespace}${oldIdSeparator}`)
   );
 
   const savedObjects = kibanaExport.split('\n').map((line) => JSON.parse(line));
