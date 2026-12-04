@@ -9,7 +9,7 @@ const assets = require('../assets');
 const RepositoriesService = require('../../entities/repositories.service');
 const SpacesService = require('../../entities/spaces.service');
 const ElasticRoleService = require('../../entities/elastic-roles.service');
-const SpaceDashboardCollectionsPrisma = require('../prisma/space-dashboard-collections');
+const spaceDashboardCollectionsPrisma = require('../prisma/space-dashboard-collections');
 
 const savedObjectsNamespace = 'generic';
 const idSeparator = '-';
@@ -353,7 +353,7 @@ const syncDashboards = async (spaceId) => {
     }
 
     // Using prisma service to prevent hooks from triggering
-    await SpaceDashboardCollectionsPrisma.update({
+    await spaceDashboardCollectionsPrisma.update({
       where: {
         collectionId_spaceId: {
           spaceId: space.id,
