@@ -124,7 +124,7 @@ describe('[space] Sync features', () => {
         expect.objectContaining({ type: 'index-pattern' }),
         expect.objectContaining({ type: 'lens' }),
         expect.objectContaining({ type: 'tag' }),
-        expect.objectContaining({ type: 'dashboard', id: `generic:${testDashboard.id}` }),
+        expect.objectContaining({ type: 'dashboard', id: `generic-${testSpace.id}-${testDashboard.id}` }),
       ]));
     });
   });
