@@ -10,6 +10,8 @@
     "syncSchedule": "EZMESURE_ELASTIC_SYNC_SCHEDULE"
   },
   "kibana": {
+    "username": "EZMESURE_KIBANA_USERNAME",
+    "password": "EZMESURE_KIBANA_PASSWORD",
     "port": "KIBANA_PORT",
     "host": "KIBANA_HOST",
     "url": "KIBANA_URL",
