@@ -13,7 +13,7 @@ import { resetElastic } from '../../../lib/services/elastic/utils';
 import {
   deleteSpace,
   getSpace,
-  getIndexPatterns,
+  getAllDataViews,
   exportObjects,
 } from '../../../lib/services/kibana';
 import { syncSpace } from '../../../lib/services/sync/kibana';
@@ -109,8 +109,8 @@ describe('[space] Sync features', () => {
       expect(kibanaSpace).toMatchObject(testSpaceWithoutType);
 
       // Check index pattern
-      const indexPatterns = await getIndexPatterns({ spaceId: testSpace.id });
-      expect(indexPatterns).toEqual([expect.objectContaining({ title: testRepository.pattern })]);
+      const dataViews = await getAllDataViews(testSpace.id);
+      expect(dataViews).toEqual([expect.objectContaining({ title: testRepository.pattern })]);
 
       // Check dashboards
       const kibanaExport = await exportObjects({

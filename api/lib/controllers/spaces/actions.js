@@ -128,10 +128,10 @@ exports.createIndexPattern = async (ctx) => {
   }
 
   const space = spaceId === DEFAULT_SPACE ? null : spaceId;
-  const createdIndexPattern = await kibana.createIndexPattern(space, body);
+  const createdDataView = await kibana.createDataView(space, body);
 
   ctx.status = 201;
-  ctx.body = createdIndexPattern;
+  ctx.body = createdDataView?.data_view;
 };
 
 exports.deleteSpace = async (ctx) => {

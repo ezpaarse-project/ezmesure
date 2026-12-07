@@ -19,7 +19,7 @@ const AUTH_COOKIE = {
 /* eslint-disable max-len */
 /**
  * @typedef {{ statusCode: number, error: string, message: string }} KibanaError
- *
+ * @typedef {{ acknowledged: boolean }} AcknowledgedResponse
  * @typedef {{ spaces?: string[], base?: string[], feature?: Record<string, unknown> }} KibanaPrivileges
  * @typedef {{ name: string, elasticsearch?: Record<string, unknown>, kibana: KibanaPrivileges[] }} KibanaRole
  *
@@ -31,6 +31,14 @@ const AUTH_COOKIE = {
  *  imageUrl?: string,
  *  color?: string
  * }} KibanaSpace
+ *
+ * @typedef {{
+ *  id?: string,
+ *  name?: string,
+ *  namespaces?: string[],
+ *  title?: string,
+ *  typeMeta?: Record<string, unknown>,
+ * }} KibanaDataView
  *
  * @typedef {{ id: string, type: string, attributes: Record<string, unknown>, updated_at?: string }} KibanaObject
  * @typedef {{ saved_objects: KibanaObject[], total: number, page: number }} KibanaFoundObjects
@@ -457,103 +465,91 @@ async function deleteSavedObject(object, options) {
 }
 
 /**
- * Create a kibana index pattern
+ * Create a kibana data view
  *
  * @param {string} spaceId
- * @param {Object} opts
- * @param {string} opts.title
- * @param {string} opts.timeFieldName
+ * @param {Object} attributes
+ * @param {string} attributes.title
+ * @param {string} attributes.timeFieldName
  *
- * @returns {Promise<KibanaObject>} The saved object
- *
- * @see https://www.elastic.co/guide/en/kibana/7.17/saved-objects-api-create.html
+ * @returns {Promise<KibanaDataView>} The saved object
  */
-async function createIndexPattern(spaceId, opts) {
-  const attributes = opts || {};
-
-  if (!attributes.title) {
+async function createDataView(spaceId, attributes) {
+  if (!attributes?.title) {
     throw new Error('Missing required parameter: title');
   }
-  if (!attributes.timeFieldName) {
+  if (!attributes?.timeFieldName) {
     throw new Error('Missing required parameter: timeFieldName');
   }
 
   const spacePrefix = spaceId ? `/s/${spaceId}` : '';
-  return $fetch(`${spacePrefix}/api/saved_objects/index-pattern`, {
+  return $fetch(`${spacePrefix}/api/data_views/data_view`, {
     method: 'POST',
-    body: { attributes },
+    body: { data_view: attributes },
   });
 }
 
 /**
- * Get all index patterns of a space
- *
- * @param {Object} opts
- * @param {string} opts.spaceId
- * @param {number} [opts.page]
- * @param {number} [opts.perPage]
- *
- * @returns The index patters
- */
-async function getIndexPatterns(opts) {
-  const options = {
-    ...opts,
-    type: 'index-pattern',
-  };
-
-  const data = await findObjects(options);
-
-  let patterns = data?.saved_objects;
-  if (!Array.isArray(patterns)) {
-    patterns = [];
-  }
-
-  return patterns.map((obj) => {
-    const { id, updated_at: updatedAt, attributes } = obj || {};
-    const { title, timeFieldName } = attributes || {};
-
-    return {
-      spaceId: options.spaceId || null,
-      id,
-      updatedAt,
-      title,
-      timeFieldName,
-    };
-  });
-}
-
-/**
- * Get the default index pattern of a space
+ * Get all data views of a space
  *
  * @param {string} spaceId - ID of the space
  *
- * @returns {Promise<string | null>} ID of the default index pattern
+ * @returns {Promise<KibanaDataView[]>} The index patters
  */
-async function getDefaultIndexPattern(spaceId) {
+async function getAllDataViews(spaceId) {
   const spacePrefix = spaceId ? `/s/${spaceId}` : '';
 
-  const data = await $fetch(`${spacePrefix}/api/index_patterns/default`);
+  const data = await $fetch(`${spacePrefix}/api/data_views`);
 
-  return typeof data?.index_pattern_id === 'string' ? data.index_pattern_id : null;
+  return Array.isArray(data?.data_view) ? data.data_view : [];
 }
 
 /**
- * Set the default index pattern of a space
+ * Find a data view with a given title in a space
  *
  * @param {string} spaceId - ID of the space
- * @param {string | null} patternId - ID of the index pattern to set as default
+ * @param {string} title - The title to find
+ *
+ * @returns {Promise<KibanaDataView | null>} The index patters
+ */
+async function findDataViewByTitle(spaceId, title) {
+  const dataViews = await getAllDataViews(spaceId);
+
+  return dataViews.find((dataView) => dataView?.title === title) ?? null;
+}
+
+/**
+ * Get the default data view of a space
+ *
+ * @param {string} spaceId - ID of the space
+ *
+ * @returns {Promise<string | null>} ID of the default data view
+ */
+async function getDefaultDataView(spaceId) {
+  const spacePrefix = spaceId ? `/s/${spaceId}` : '';
+
+  const data = await $fetch(`${spacePrefix}/api/data_views/default`);
+
+  return typeof data?.data_view_id === 'string' ? data.data_view_id : null;
+}
+
+/**
+ * Set the default data view of a space
+ *
+ * @param {string} spaceId - ID of the space
+ * @param {string | null} patternId - ID of the data view to set as default
  * @param {object} [opts]
  * @param {boolean} [opts.force]
  *
- * @returns {Promise<void>}
+ * @returns {Promise<AcknowledgedResponse>}
  */
-async function setDefaultIndexPattern(spaceId, patternId, opts) {
+async function setDefaultDataView(spaceId, patternId, opts) {
   const spacePrefix = spaceId ? `/s/${spaceId}` : '';
 
-  await $fetch(`${spacePrefix}/api/index_patterns/default`, {
+  return $fetch(`${spacePrefix}/api/data_views/default`, {
     method: 'POST',
     body: {
-      index_pattern_id: patternId,
+      data_view_id: patternId,
       force: opts?.force !== false,
     },
   });
@@ -693,10 +689,11 @@ module.exports = {
   deleteRole,
   getRole,
   getRoles,
-  createIndexPattern,
-  getDefaultIndexPattern,
-  setDefaultIndexPattern,
-  getIndexPatterns,
+  createDataView,
+  getDefaultDataView,
+  setDefaultDataView,
+  getAllDataViews,
+  findDataViewByTitle,
   findObjects,
   getObject,
   exportObjects,

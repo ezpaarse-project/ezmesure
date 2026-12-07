@@ -3,30 +3,6 @@ const kibana = require('../../services/kibana');
 const DEFAULT_SPACE = 'default';
 
 /**
- * Find an index pattern with the given title
- * @param {String} spaceId ID of the space to look into
- * @param {String} patternTitle title of the pattern to find
- * @returns the matching index pattern
- */
-async function findIndexPattern(spaceId, patternTitle) {
-  const patternsData = await kibana.findObjects({
-    spaceId,
-    type: 'index-pattern',
-    perPage: 1000,
-  });
-
-  const patterns = patternsData && patternsData.saved_objects;
-
-  if (!Array.isArray(patterns)) {
-    return null;
-  }
-
-  return patterns.find((p) => (
-    p && p.attributes && p.attributes.title === patternTitle
-  ));
-}
-
-/**
  * Patches the import object in order to replace index-pattern references with the given pattern ID
  * @param {Object} importData a dashboard import object, as required by kibana
  * @param {String} patternId the ID of the index pattern that will replace the current references
@@ -110,7 +86,7 @@ exports.importDashboard = async (ctx) => {
   }
 
   if (indexPattern) {
-    const pattern = await findIndexPattern(spaceId, indexPattern);
+    const pattern = await kibana.findDataViewByTitle(spaceId, indexPattern);
 
     if (!pattern || !pattern.id) {
       ctx.throw(409, ctx.$t('errors.indexPattern.notFound', indexPattern, spaceId || DEFAULT_SPACE));
@@ -169,7 +145,7 @@ exports.copyDashboard = async (ctx) => {
   }
 
   if (target.indexPattern) {
-    const pattern = await findIndexPattern(target.space, target.indexPattern);
+    const pattern = await kibana.findDataViewByTitle(target.space, target.indexPattern);
 
     if (!pattern || !pattern.id) {
       ctx.throw(409, ctx.$t('errors.indexPattern.notFound', target.indexPattern, target.space || DEFAULT_SPACE));
