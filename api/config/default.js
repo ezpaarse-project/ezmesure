@@ -22,6 +22,7 @@ module.exports = {
     host: 'localhost',
     url: '',
     dateFormat: 'DD MMM YYYY',
+    defaultRoute: '/app/dashboards',
     syncSchedule: '0 0 0 * * *',
   },
   redis: {

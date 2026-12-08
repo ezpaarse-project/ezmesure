@@ -25,7 +25,7 @@ const {
 
 const { execThrottledPromises } = require('../promises');
 
-const { dateFormat } = config.get('kibana');
+const { dateFormat, defaultRoute } = config.get('kibana');
 
 /**
  * @typedef {import('../promises').ThrottledPromisesResult} ThrottledPromisesResult
@@ -415,6 +415,7 @@ const syncSpace = async (space) => {
       changes: {
         'csv:separator': ';',
         dateFormat,
+        defaultRoute,
       },
     });
     appLogger.verbose(`[kibana] Default settings set in space [${space.id}]`);
