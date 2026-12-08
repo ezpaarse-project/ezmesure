@@ -33,7 +33,7 @@ async function createIndex(index) {
   let body;
 
   try {
-    ({ body } = await elastic.indices.create({ index }));
+    body = await elastic.indices.create({ index });
   } catch (err) {
     appLogger.error(`[ec-upload] Failed to create index [${index}]:\n${err}`);
     throw new Error(err);
@@ -249,8 +249,34 @@ function readStream(stream, index, username, splittedFields, jsonFields = []) {
           body: docsToInsert,
         }, {
           headers: { 'es-security-runas-user': username },
-        }, (err, { body }) => {
-          if (err) {
+        })
+          .then((body) => {
+            (body.items || []).forEach((i) => {
+              if (!i.index) {
+                result.failed += 1;
+                return result.failed;
+              }
+
+              if (i.index.result === 'created') {
+                result.inserted += 1;
+                return result.inserted;
+              }
+              if (i.index.result === 'updated') {
+                result.updated += 1;
+                return result.updated;
+              }
+
+              if (i.index.error) {
+                // eslint-disable-next-line no-use-before-define
+                addError(i.index.error);
+              }
+
+              result.failed += 1;
+            });
+
+            bulkInsert(callback);
+          })
+          .catch((err) => {
             if (nbTries > bulkMaxTries) {
               appLogger.error(`[ec-upload] Bulk operation reached maximum number of attempts:\n${err}`);
               return callback(err);
@@ -260,33 +286,7 @@ function readStream(stream, index, username, splittedFields, jsonFields = []) {
             appLogger.error(`[ec-upload] Bulk operation failed (attempt: ${nbTries}, retrying in ${waitTime}ms):\n${err}`);
 
             return setTimeout(() => tryBulk(), waitTime);
-          }
-
-          (body.items || []).forEach((i) => {
-            if (!i.index) {
-              result.failed += 1;
-              return result.failed;
-            }
-
-            if (i.index.result === 'created') {
-              result.inserted += 1;
-              return result.inserted;
-            }
-            if (i.index.result === 'updated') {
-              result.updated += 1;
-              return result.updated;
-            }
-
-            if (i.index.error) {
-              // eslint-disable-next-line no-use-before-define
-              addError(i.index.error);
-            }
-
-            result.failed += 1;
           });
-
-          bulkInsert(callback);
-        });
       };
 
       tryBulk();
@@ -314,14 +314,14 @@ module.exports = async function upload(ctx) {
   appLogger.verbose(`[ec-upload] Starting upload in [${index}] as [${username}] (multipart=${isMultipart})`);
 
   try {
-    ({ body: perm } = await elastic.security.hasPrivileges({
+    perm = await elastic.security.hasPrivileges({
       username,
       body: {
         index: [{ names: [index], privileges: ['write'] }],
       },
     }, {
       headers: { 'es-security-runas-user': username },
-    }));
+    });
   } catch (err) {
     appLogger.error(`[ec-upload] Failed to get privileges of [${username}] on index [${index}]:\n${err}`);
     throw new Error(err);
@@ -340,7 +340,7 @@ module.exports = async function upload(ctx) {
   let exists;
 
   try {
-    ({ body: exists } = await elastic.indices.exists({ index }));
+    exists = await elastic.indices.exists({ index });
   } catch (err) {
     appLogger.error(`[ec-upload] Failed to check existence of index [${index}]:\n${err}`);
     throw new Error(err);

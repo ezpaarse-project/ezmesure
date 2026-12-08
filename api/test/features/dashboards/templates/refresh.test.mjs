@@ -53,7 +53,7 @@ describe('[dashboard-templates] Refresh features', () => {
     sourceDashboardId: testDashboard.sourceDashboardId,
     name: 'Example dashboard',
     description: 'Very minimal dashboard for testing purpose',
-    kibanaVersion: '7.14.1',
+    kibanaVersion: expect.stringMatching(/^\d+\.\d+\.\d+$/),
     tags: [{ attributes: { color: '#d615f6', description: '', name: 'test' } }],
     data: expect.arrayContaining([
       expect.objectContaining({ type: 'index-pattern' }),

@@ -298,7 +298,7 @@ exports.importMany = async (ctx) => {
 exports.getOrphans = async (ctx) => {
   const repositoryAliasesService = new RepositoryAliasesService();
 
-  const { body } = await elastic.indices.getAlias({ name: '*,-.*' });
+  const body = await elastic.indices.getAlias({ name: '*,-.*' });
 
   const allAliases = Object.entries(body).flatMap(([index, settings]) => (
     Object

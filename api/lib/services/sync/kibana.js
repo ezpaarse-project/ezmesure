@@ -25,7 +25,7 @@ const {
 
 const { execThrottledPromises } = require('../promises');
 
-const { dateFormat } = config.get('kibana');
+const { dateFormat, defaultRoute } = config.get('kibana');
 
 /**
  * @typedef {import('../promises').ThrottledPromisesResult} ThrottledPromisesResult
@@ -79,39 +79,44 @@ const syncIndexPatterns = async (space) => {
     return;
   }
 
-  const indexPatterns = await kibana.getIndexPatterns({ spaceId: space.id, perPage: 10000 });
-  const defaultIndexPatternId = await kibana.getDefaultIndexPattern(space.id);
-  let firstPatternId = indexPatterns?.[0]?.id;
+  const dataViews = await kibana.getAllDataViews(space.id);
+  const defaultDataViewId = await kibana.getDefaultDataView(space.id);
+  let firstPatternId = dataViews?.[0]?.id;
 
   await Promise.allSettled(repositories.map(async (repo) => {
-    const existingPattern = indexPatterns.find((i) => i?.title === repo.pattern);
+    const existingPattern = dataViews.find((i) => i?.title === repo.pattern);
 
     if (existingPattern) {
-      appLogger.verbose(`[kibana] Index pattern [${repo.pattern}] already exist in space [${space.id}]`);
+      appLogger.verbose(`[kibana] Data view [${repo.pattern}] already exist in space [${space.id}]`);
       return;
     }
 
     try {
-      const data = await kibana.createIndexPattern(space.id, {
+      const data = await kibana.createDataView(space.id, {
         title: repo.pattern,
         timeFieldName: repo.type === 'counter5' ? 'X_Date_Month' : 'datetime',
       });
 
-      if (!firstPatternId) { firstPatternId = data?.id; }
+      if (!firstPatternId) { firstPatternId = data?.data_view?.id; }
 
-      appLogger.verbose(`[kibana] Index pattern [${repo.pattern}] has been created in space [${space.id}]`);
+      appLogger.verbose(`[kibana] Data view [${repo.pattern}] has been created in space [${space.id}]`);
     } catch (error) {
-      appLogger.error(`[kibana] Index pattern [${repo.pattern}] failed to be created in space [${space.id}]:\n${error}`);
+      if (error?.data?.message?.startsWith('Duplicate data view')) {
+        appLogger.verbose(`[kibana] Data view [${repo.pattern}] already exists in space [${space.id}]`);
+      } else {
+        const message = error.data?.message || error.message;
+        appLogger.error(`[kibana] Data view [${repo.pattern}] failed to be created in space [${space.id}]:\n${message}`);
+      }
     }
   }));
 
   const defaultPatternExists = (
-    defaultIndexPatternId && indexPatterns.find((i) => i?.id === defaultIndexPatternId)
+    defaultDataViewId && dataViews.find((i) => i?.id === defaultDataViewId)
   );
 
   if (!defaultPatternExists && firstPatternId) {
     try {
-      await kibana.setDefaultIndexPattern(space.id, firstPatternId);
+      await kibana.setDefaultDataView(space.id, firstPatternId);
       appLogger.verbose(`[kibana] Default index pattern set to [${firstPatternId}] has been created in space [${space.id}]`);
     } catch (error) {
       appLogger.error(`[kibana] Default index pattern [${firstPatternId}] failed to be created in space [${space.id}]:\n${error}`);
@@ -164,10 +169,7 @@ const syncDashboards = async (spaceId) => {
   const currentDashboards = savedObjects.filter(isImportedObject);
   const migratedDashboards = savedObjects.filter(isMigratedObject);
 
-  const indexPatterns = await kibana.getIndexPatterns({
-    spaceId: space.id,
-    perPage: 1000,
-  });
+  const dataViews = await kibana.getAllDataViews(space.id);
 
   const dashboardUpdateDates = new Map([
     ...currentDashboards.map((o) => [o.id, parseISO(o.updated_at)]),
@@ -265,6 +267,7 @@ const syncDashboards = async (spaceId) => {
 
   /**
    * Remove dashboards that were loaded by ezMESURE and should not be present anymore
+   * @todo remove the other extraneous objects (ex: visualizations)
    */
   const removeExtraneousDashboards = async () => {
     const extraneousDashboardIds = new Map([
@@ -311,7 +314,7 @@ const syncDashboards = async (spaceId) => {
       return;
     }
 
-    const indexPatternId = indexPatterns.find((p) => p.title === repoPattern)?.id;
+    const indexPatternId = dataViews.find((p) => p.title === repoPattern)?.id;
 
     if (!indexPatternId) {
       const cause = `index pattern [${repoPattern}] does not exist`;
@@ -412,6 +415,7 @@ const syncSpace = async (space) => {
       changes: {
         'csv:separator': ';',
         dateFormat,
+        defaultRoute,
       },
     });
     appLogger.verbose(`[kibana] Default settings set in space [${space.id}]`);

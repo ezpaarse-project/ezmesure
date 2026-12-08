@@ -271,7 +271,7 @@ exports.resolvePattern = async (ctx) => {
     return;
   }
 
-  const { body } = await elastic.indices.resolveIndex({ name: repository.pattern });
+  const body = await elastic.indices.resolveIndex({ name: repository.pattern });
 
   ctx.type = 'json';
   ctx.body = [
@@ -281,7 +281,7 @@ exports.resolvePattern = async (ctx) => {
 };
 
 exports.getAvailablePipelines = async (ctx) => {
-  const { body } = await elastic.ingest.getPipeline();
+  const body = await elastic.ingest.getPipeline();
 
   ctx.type = 'json';
   ctx.body = Object.entries(body).map(

@@ -91,20 +91,18 @@ exports.aggregate = async function aggregate(ctx) {
   }
 
   async function nextPage(nextKey) {
-    const { body: result } = await elastic.search({
+    const result = await elastic.search({
       index,
-      body: {
-        size: 0,
-        query: { bool },
-        aggs: {
-          main: {
-            composite: {
-              size: 1000,
-              sources: aggregatedFields.map((field) => ({
-                [field]: { terms: { field, missing_bucket: missing } },
-              })),
-              after: nextKey,
-            },
+      size: 0,
+      query: { bool },
+      aggs: {
+        main: {
+          composite: {
+            size: 1000,
+            sources: aggregatedFields.map((field) => ({
+              [field]: { terms: { field, missing_bucket: missing } },
+            })),
+            after: nextKey,
           },
         },
       },
@@ -173,7 +171,7 @@ exports.counter5 = async function counter5(ctx) {
     errors: [],
   };
 
-  const { body: perm } = await elastic.security.hasPrivileges({
+  const perm = await elastic.security.hasPrivileges({
     username,
     body: {
       index: [
@@ -197,7 +195,7 @@ exports.counter5 = async function counter5(ctx) {
     return;
   }
 
-  const { body: exists } = await elastic.indices.exists({ index: destIndex });
+  const exists = await elastic.indices.exists({ index: destIndex });
 
   if (!exists) {
     await elastic.indices.create({ index: destIndex });
@@ -235,60 +233,58 @@ exports.counter5 = async function counter5(ctx) {
 
   do {
     // eslint-disable-next-line no-await-in-loop
-    const { body: result } = await elastic.search({
+    const result = await elastic.search({
       index: sourceIndex,
-      body: {
-        size: 0,
-        query: {
-          bool: { filter },
-        },
-        aggs: {
-          main: {
-            composite: {
-              size: 1000,
-              after: nextKey,
-              sources: [
-                { date: { date_histogram: { field: 'datetime', calendar_interval: '1M', format: 'yyyy-MM' } } },
-                ...fields.map((field) => ({ [field]: { terms: { field, missing_bucket: true } } })),
-              ],
-            },
-            aggregations: {
-              uniqueItems: {
-                cardinality: {
-                  precision_threshold: 3000,
-                  script: {
-                    lang: 'painless',
-                    source: `
-                      if (doc.containsKey(params.sessionField) && doc.containsKey('unitid')) {
-                        return doc[params.sessionField].value + '_' + doc['unitid'].value;
-                      } else {
-                        return null;
-                      }
-                    `,
-                    params: {
-                      sessionField,
-                    },
+      size: 0,
+      query: {
+        bool: { filter },
+      },
+      aggs: {
+        main: {
+          composite: {
+            size: 1000,
+            after: nextKey,
+            sources: [
+              { date: { date_histogram: { field: 'datetime', calendar_interval: '1M', format: 'yyyy-MM' } } },
+              ...fields.map((field) => ({ [field]: { terms: { field, missing_bucket: true } } })),
+            ],
+          },
+          aggregations: {
+            uniqueItems: {
+              cardinality: {
+                precision_threshold: 3000,
+                script: {
+                  lang: 'painless',
+                  source: `
+                    if (doc.containsKey(params.sessionField) && doc.containsKey('unitid')) {
+                      return doc[params.sessionField].value + '_' + doc['unitid'].value;
+                    } else {
+                      return null;
+                    }
+                  `,
+                  params: {
+                    sessionField,
                   },
                 },
               },
-              requests: {
-                filter: { terms: { rtype: [...requestRtypes] } },
-                aggregations: {
-                  uniqueItems: {
-                    cardinality: {
-                      precision_threshold: 3000,
-                      script: {
-                        lang: 'painless',
-                        source: `
-                          if (doc.containsKey(params.sessionField) && doc.containsKey('unitid')) {
-                            return doc[params.sessionField].value + '_' + doc['unitid'].value;
-                          } else {
-                            return null;
-                          }
-                        `,
-                        params: {
-                          sessionField,
-                        },
+            },
+            requests: {
+              filter: { terms: { rtype: [...requestRtypes] } },
+              aggregations: {
+                uniqueItems: {
+                  cardinality: {
+                    precision_threshold: 3000,
+                    script: {
+                      lang: 'painless',
+                      source: `
+                        if (doc.containsKey(params.sessionField) && doc.containsKey('unitid')) {
+                          return doc[params.sessionField].value + '_' + doc['unitid'].value;
+                        } else {
+                          return null;
+                        }
+                      `,
+                      params: {
+                        sessionField,
                       },
                     },
                   },
@@ -336,7 +332,7 @@ exports.counter5 = async function counter5(ctx) {
 
     if (bulkItems.length > 0) {
       // eslint-disable-next-line no-await-in-loop
-      const { body: bulkResult } = await elastic.bulk(
+      const bulkResult = await elastic.bulk(
         { body: bulkItems },
         { headers: { 'es-security-runas-user': username } },
       );

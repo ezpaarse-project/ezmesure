@@ -16,12 +16,13 @@ module.exports = {
     syncSchedule: '0 0 0 * * *',
   },
   kibana: {
-    username: 'kibana_system',
-    password: 'changeme',
+    username: '',
+    password: '',
     port: 5601,
     host: 'localhost',
     url: '',
     dateFormat: 'DD MMM YYYY',
+    defaultRoute: '/app/dashboards',
     syncSchedule: '0 0 0 * * *',
   },
   redis: {

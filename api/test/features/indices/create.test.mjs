@@ -43,9 +43,10 @@ describe('[indices]: Test create features', () => {
       });
 
       expect(httpAppResponse).toHaveProperty('status', 200);
+      expect(httpAppResponse).toHaveProperty('_data', expect.objectContaining({ acknowledged: true }));
 
       const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 200);
+      expect(httpElasticResponse).toHaveProperty(indexName);
     });
 
     afterAll(async () => {
@@ -71,7 +72,7 @@ describe('[indices]: Test create features', () => {
       expect(httpAppResponse).toHaveProperty('status', 403);
 
       const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 404);
+      expect(httpElasticResponse).toHaveProperty('status', 404);
     });
 
     afterAll(async () => {
@@ -91,7 +92,7 @@ describe('[indices]: Test create features', () => {
       expect(httpAppResponse).toHaveProperty('status', 401);
 
       const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 404);
+      expect(httpElasticResponse).toHaveProperty('status', 404);
     });
 
     afterAll(async () => {
@@ -106,7 +107,7 @@ describe('[indices]: Test create features', () => {
       expect(httpAppResponse).toHaveProperty('status', 401);
 
       const httpElasticResponse = await indicesPrisma.get(indexName, null, { ignore: [404] });
-      expect(httpElasticResponse).toHaveProperty('statusCode', 404);
+      expect(httpElasticResponse).toHaveProperty('status', 404);
     });
 
     afterAll(async () => {

@@ -16,6 +16,7 @@
     "host": "KIBANA_HOST",
     "url": "KIBANA_URL",
     "dateFormat": "EZMESURE_KIBANA_DATE_FORMAT",
+    "defaultRoute": "EZMESURE_KIBANA_DEFAULT_ROUTE",
     "syncSchedule": "EZMESURE_KIBANA_SYNC_SCHEDULE"
   },
   "redis": {
