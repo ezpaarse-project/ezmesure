@@ -11,7 +11,7 @@
     <div v-else>
       <ezr-task-table
         v-model:items-per-page="itemsPerPage"
-        :title-prefix="`${$t('menu.admin.report')} / `"
+        :title-prefix="`${$t('menu.admin.report.title')} / `"
         :items-per-page-options="itemsPerPageOptions"
       >
         <template #prepend>

@@ -24,36 +24,77 @@ menu:
     logout: Déconnexion
 
   admin:
-    institutions: Établissements
-    repositories: Entrepôts
-    repositoryAliases:
-      title: Alias d'entrepôts
-      entries:
-        aliases: Alias
-        templates: Modèles
-        orphans: Orphelins
-    spaces: Espaces
-    users: Utilisateurs
-    roles: Rôles
-    shares: Partages
-    sushiEndpoints: Points d'accès COUNTER
-    customFields: Champs personnalisés
-    dashboards:
-      title: Tableaux de bord
-      templates: Modèles
-      collections: Collections
+    institutions:
+      title: Établissements
+    users:
+      title: Utilisateurs
     harvest:
       title: Moissonnage
-      entries:
-        institutions: Établissements
-        sessions: Sessions
-        alerts: Alertes
-    report: ezREEPORT
-    sync: Synchronisation
-    actions:
-      title: Actions
-      tooltip: Nouvelle version de l'activité, les actions seront mises en place progressivement
-    activity: Activité
+      items:
+        endpoints:
+          title: Points d'accès
+        institutions:
+          title: Établissements
+        sessions:
+          title: Sessions
+        alerts:
+          title: Alertes
+    dashboards:
+      title: Tableaux de bord
+      items:
+        spaces:
+          title: Espaces
+        templates:
+          title: Modèles
+        collections:
+          title: Collections
+    report:
+      title: ezREEPORT
+      items:
+        template:
+          title: Modèles
+        preset:
+          title: Prédéfinis
+        task:
+          title: Rapports
+        admin:
+          title: Administration
+        activity:
+          title: Activité
+    data:
+      title: Données
+      items:
+        repositories:
+          title: Entrepôts
+        aliases:
+          title: Alias
+        templates:
+          title: Modèles
+        orphans:
+          title: Orphelins
+    rights:
+      title: Droits d'accès
+      items:
+        customFields:
+          title: Champs personnalisés
+        roles:
+          title: Rôles
+        shares:
+          title: Partages
+    configuration:
+      title: Configuration
+      items:
+        actions:
+          title: Actions
+          description: Nouvelle version de l'activité, les actions seront mises en place progressivement
+          badge: BETA
+        activity:
+          title: Activité
+        sync:
+          title: Synchronisation
+        logs:
+          title: Journaux applications
+
 home:
   head:
     title: Bienvenue sur ezMESURE
@@ -1124,12 +1165,6 @@ users:
 report:
   title: Mes rapports
   health: État de santé
-  admin:
-    taskTab: Rapports
-    templateTab: Modèles
-    presetTab: Prédéfinis
-    adminTab: Administration
-    activityTab: Activité
 repositories:
   repositories: Entrepôts
   toolbarTitle: Entrepôts ({count})

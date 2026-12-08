@@ -1,7 +1,7 @@
 <template>
   <div>
     <v-toolbar
-      :title="`${$t('menu.admin.report')} / ${$t('report.admin.adminTab')}`"
+      :title="`${$t('menu.admin.report.title')} / ${$t('menu.admin.report.items.admin.title')}`"
       color="transparent"
       density="comfortable"
     >
